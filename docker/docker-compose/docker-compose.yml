@@ -1,0 +1,50 @@
+name: wpapp
+
+networks:
+  wordpress_net:
+    driver: bridge
+
+volumes:
+  wordpress:
+  mysql:
+
+services:
+  wp-db:
+    image: mysql:8.0.30
+    networks:
+      - wordpress_net
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DATABASE_ROOT_PWD}
+      MYSQL_USER: ${DATABASE_USER_NAME}
+      MYSQL_PASSWORD: ${DATABASE_USER_PWD}
+      MYSQL_DATABASE: ${DATABASE_DB_NAME}
+    volumes:
+      - mysql:/var/lib/mysql
+  wp-web:
+    image: wordpress
+    networks:
+      - wordpress_net
+    ports:
+      - 8080:80
+    environment:
+      WORDPRESS_DB_HOST: wp-db
+      WORDPRESS_DB_USER: ${DATABASE_USER_NAME}
+      WORDPRESS_DB_PASSWORD: ${DATABASE_USER_PWD}
+      WORDPRESS_DB_NAME: ${DATABASE_DB_NAME}
+    depends_on:
+      - wp-db
+    volumes:
+      - wordpress:/var/www/html
+  web-phpmyadmin:
+    image: phpmyadmin
+    networks:
+      - wordpress_net
+    ports:
+      - 8081:80
+    environment:
+      PMA_HOST: wp-db
+      PMA_PORT: 3306
+      PMA_USER: ${DATABASE_USER_NAME}
+      PMA_PASSWORD: $(DATABASE_USER_PWD)
+    depends_on:
+      - wp-db
